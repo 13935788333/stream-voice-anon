@@ -261,7 +261,7 @@ API Key 用 drop-in 注入（避免写进主 unit）：
 
 ```bash
 mkdir -p /etc/systemd/system/sva-api.service.d
-printf '[Service]\nEnvironment=API_KEY=sva-demo-2026\n' \
+printf '[Service]\nEnvironment=API_KEY=your-api-key\n' \
   > /etc/systemd/system/sva-api.service.d/apikey.conf
 systemctl daemon-reload
 systemctl enable --now sva-api
@@ -288,12 +288,12 @@ curl http://<EIP>:8000/health
 
 # 匿名化（默认参考，alpha=0.8）
 curl -X POST http://<EIP>:8000/anonymize \
-  -H "X-API-Key: sva-demo-2026" \
+  -H "X-API-Key: your-api-key" \
   -F "src=@azuma_0.wav" -F "alpha=0.8" -F "delay=2" -o anon.wav
 
 # 自定义/多参考
 curl -X POST http://<EIP>:8000/anonymize \
-  -H "X-API-Key: sva-demo-2026" \
+  -H "X-API-Key: your-api-key" \
   -F "src=@my_src.wav" \
   -F "ref=@ref_A.wav" -F "ref=@ref_B.wav" \
   -F "alpha=0.6" -F "delay=2" -o anon.wav
@@ -341,7 +341,7 @@ python evaluations/infer_arvc.py --model base \
   --src_path test_waves/azuma_0.wav --ref_path test_waves/trump_0.wav \
   --out_dir audio_outputs --delay 2 --alpha 0.8 --compile
 # 4) 部署服务
-cp cloud/api/app.py . && API_KEY=sva-demo-2026 \
+cp cloud/api/app.py . && API_KEY=your-api-key \
   uvicorn app:app --host 0.0.0.0 --port 8000
 # 5) 验证
 curl http://127.0.0.1:8000/health
