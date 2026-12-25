@@ -1,0 +1,5 @@
+metric,alpha_0.6,alpha_0.8
+secs_src_anon,0.4382,0.4258
+secs_ref_anon,0.6961,0.7692
+eer,0.3795,0.3884
+wer,0.3048,0.2025

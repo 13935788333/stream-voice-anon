@@ -1,0 +1,25 @@
+# ---- 系统 / 编辑器 ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# ---- 环境 / 密钥（严禁提交）----
+.env
+.env.*
+*.key
+*.pem
+
+# ---- 实验合成音频（体积大，可由脚本复现；仅保留测试/参考输入音频）----
+*.wav
+!experiments/test_waves/*.wav
+
+# ---- 其他缓存 / 日志 ----
+.cache/
+*.log

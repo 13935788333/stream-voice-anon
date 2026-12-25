@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>流式语音匿名化 · Stream-Voice-Anon</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --bg2:#0f1526; --card:#151c30; --card2:#111828;
+    --line:#26304d; --text:#eef1fb; --sub:#98a2c4; --muted:#6d7899;
+    --accent:#5b8cff; --accent2:#7a5cff; --ok:#2fd18b; --err:#ff6b76; --warn:#ffc857;
+    --radius:16px; --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text); min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(91,140,255,.18), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(122,92,255,.16), transparent 55%),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    display:flex; justify-content:center; padding:36px 18px 60px;
+  }
+  .wrap{width:100%; max-width:880px}
+  header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; flex-wrap:wrap}
+  .brand h1{margin:0; font-size:24px; letter-spacing:.3px; background:linear-gradient(90deg,#9db3ff,#c4a7ff); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .brand p{margin:6px 0 0; color:var(--sub); font-size:13px}
+  .badge{display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; color:var(--sub); background:rgba(255,255,255,.02)}
+  .dot{width:9px;height:9px;border-radius:50%; background:var(--muted); box-shadow:0 0 0 0 rgba(0,0,0,0)}
+  .dot.ok{background:var(--ok); animation:pulse 2s infinite}
+  .dot.err{background:var(--err)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,209,139,.5)}70%{box-shadow:0 0 0 8px rgba(47,209,139,0)}100%{box-shadow:0 0 0 0 rgba(47,209,139,0)}}
+
+  .grid{display:grid; grid-template-columns:1fr; gap:20px}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:24px}
+  .card h2{margin:0 0 16px; font-size:15px; color:#cdd6f5; font-weight:600; display:flex; align-items:center; gap:8px}
+  .card h2 .idx{width:20px;height:20px;border-radius:6px;background:rgba(91,140,255,.18);color:#9db3ff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+
+  .field{margin-bottom:20px}
+  .field:last-child{margin-bottom:0}
+  label.lbl{display:block; font-size:13px; color:var(--sub); margin-bottom:8px; font-weight:500}
+  .req{color:var(--accent); font-size:11px; margin-left:6px}
+  .hint{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5}
+
+  .drop{position:relative; border:1.5px dashed var(--line); border-radius:12px; padding:18px; text-align:center; cursor:pointer; transition:.18s; background:rgba(255,255,255,.015)}
+  .drop:hover, .drop.drag{border-color:var(--accent); background:rgba(91,140,255,.06)}
+  .drop input{position:absolute; inset:0; opacity:0; cursor:pointer}
+  .drop .big{font-size:14px; color:var(--text)}
+  .drop .small{font-size:12px; color:var(--muted); margin-top:4px}
+  .filechosen{margin-top:10px; font-size:13px; color:var(--ok); display:none; align-items:center; gap:8px; justify-content:center}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .chip{display:inline-flex; align-items:center; gap:8px; background:rgba(91,140,255,.12); border:1px solid rgba(91,140,255,.3); color:#c9d6ff; font-size:12.5px; padding:6px 10px; border-radius:8px}
+  .chip button{background:none;border:0;color:#9db3ff;font-size:14px;cursor:pointer;padding:0;line-height:1}
+
+  .sliderRow{display:flex; align-items:center; gap:14px}
+  input[type=range]{-webkit-appearance:none; appearance:none; height:6px; border-radius:6px; background:#222c46; outline:none; flex:1}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2)); cursor:pointer; border:3px solid #0f1526; box-shadow:0 2px 8px rgba(91,140,255,.5)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid #0f1526;cursor:pointer}
+  .valbadge{min-width:52px; text-align:center; font-weight:700; color:var(--accent); font-size:14px; background:rgba(91,140,255,.12); padding:5px 8px; border-radius:8px}
+  .ends{display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-top:6px}
+
+  button.primary{width:100%; padding:15px; border:0; border-radius:12px; font-size:15px; font-weight:700; color:#fff; cursor:pointer; transition:.18s;
+    background:linear-gradient(100deg,var(--accent),var(--accent2)); box-shadow:0 10px 26px rgba(91,140,255,.35)}
+  button.primary:hover:not(:disabled){filter:brightness(1.08); transform:translateY(-1px)}
+  button.primary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  button.ghost{padding:11px 16px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--sub); font-size:13px; cursor:pointer}
+  button.ghost:hover{border-color:var(--accent); color:var(--text)}
+
+  .status{margin-top:16px; font-size:13.5px; min-height:20px; display:flex; align-items:center; gap:8px}
+  .status.ok{color:var(--ok)} .status.err{color:var(--err)} .status.load{color:var(--sub)}
+  .spinner{width:15px;height:15px;border:2px solid rgba(91,140,255,.3);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .result{display:none}
+  .result audio{width:100%; margin:6px 0 14px; filter:invert(.92) hue-rotate(180deg)}
+  .meta{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px}
+  .tag{font-size:12px; color:var(--sub); background:rgba(255,255,255,.04); border:1px solid var(--line); padding:5px 10px; border-radius:8px}
+  .tag b{color:var(--text)}
+  .actions{display:flex; gap:10px; flex-wrap:wrap}
+  a.dl{flex:1; text-align:center; text-decoration:none; padding:12px; border-radius:10px; color:#08101f; font-weight:700; font-size:14px;
+    background:linear-gradient(100deg,#2fd18b,#37c8a0)}
+  a.dl:hover{filter:brightness(1.06)}
+
+  .settings{margin-top:20px; border-top:1px dashed var(--line); padding-top:16px}
+  .settings .row{display:flex; gap:10px; align-items:center}
+  .settings input[type=text]{flex:1; background:#0d1322; border:1px solid var(--line); color:var(--text); padding:10px 12px; border-radius:10px; font-size:13px; outline:none}
+  .settings input[type=text]:focus{border-color:var(--accent)}
+  footer{margin-top:26px; text-align:center; color:var(--muted); font-size:12px; line-height:1.7}
+  .warnbox{display:none; margin-top:10px; font-size:12px; color:var(--warn); background:rgba(255,200,87,.08); border:1px solid rgba(255,200,87,.25); padding:9px 12px; border-radius:9px}
+  @media(min-width:760px){ .grid{grid-template-columns:1fr 1fr; align-items:start} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>流式语音匿名化</h1>
+      <p>Stream-Voice-Anon · 上传音频 → 生成匿名化语音</p>
+    </div>
+    <div class="badge"><span class="dot" id="healthDot"></span><span id="healthText">检查服务…</span></div>
+  </header>
+
+  <div class="grid">
+    <!-- 左：输入 -->
+    <div class="card">
+      <h2><span class="idx">1</span> 上传与参数</h2>
+
+      <div class="field">
+        <label class="lbl">源音频（要被匿名化）<span class="req">必填</span></label>
+        <div class="drop" id="srcDrop">
+          <input type="file" id="src" accept="audio/*,.wav" />
+          <div class="big">拖入或点击选择 WAV 文件</div>
+          <div class="small">建议 44.1kHz，演示片段 ≤30s</div>
+          <div class="filechosen" id="srcChosen"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">参考音频（目标音色，可选，可多个）</label>
+        <div class="drop" id="refDrop">
+          <input type="file" id="ref" accept="audio/*,.wav" multiple />
+          <div class="big">拖入或点击选择参考音频</div>
+          <div class="small">不选则使用默认参考（trump_0）</div>
+        </div>
+        <div class="chips" id="refChips"></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">alpha · 匿名强度</label>
+        <div class="sliderRow">
+          <input type="range" id="alpha" min="0" max="1" step="0.05" value="0.8" />
+          <span class="valbadge" id="alphaVal">0.8</span>
+        </div>
+        <div class="ends"><span>← 越小越匿名（0≈随机噪声）</span><span>越接近原声（1.0=无匿名）→</span></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">delay · 流式延迟帧</label>
+        <div class="sliderRow">
+          <input type="range" id="delay" min="2" max="8" step="1" value="2" />
+          <span class="valbadge" id="delayVal">2</span>
+        </div>
+        <div class="hint">演示建议 ≥2；delay=0 在开启编译时会触发重编译（较慢），故滑块下限设为 2。</div>
+      </div>
+
+      <button class="primary" id="go" disabled>开始匿名化</button>
+      <div class="status" id="status"><span class="spinner" id="spin"></span><span id="statusText"></span></div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div class="card">
+      <h2><span class="idx">2</span> 匿名化结果</h2>
+      <div id="empty" style="color:var(--muted); font-size:13.5px; line-height:1.7; padding:8px 2px">
+        结果会显示在这里。<br>上传源音频后点击「开始匿名化」。<br><br>
+        处理耗时约为音频时长的 1.1 倍（V100），请耐心等待。
+      </div>
+      <div class="result" id="result">
+        <audio id="player" controls></audio>
+        <div class="meta" id="meta"></div>
+        <div class="actions">
+          <a class="dl" id="dl" download="anonymized.wav">⬇ 下载匿名音频</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card settings">
+    <div class="row">
+      <label class="lbl" style="margin:0; white-space:nowrap">后端地址</label>
+      <input type="text" id="baseUrl" value="http://1.92.108.183:8000" />
+      <button class="ghost" id="saveBase">保存并检测</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="lbl" style="margin:0; white-space:nowrap">API Token</label>
+      <input type="text" id="apiToken" placeholder="后端设置了 API_KEY 时填写，未设置可留空" value="" />
+      <button class="ghost" id="saveToken">保存</button>
+    </div>
+    <div class="hint" style="margin-top:10px">若服务器公网 IP 变化，把这里改成新的 <code>http://IP:8000</code> 即可（会记住）。若后端启用了鉴权，请在 API Token 填入 <code>X-API-Key</code> 对应的密钥，仅 <code>/anonymize</code> 需要它。</div>
+  </div>
+
+  <footer>
+    接口文档见 <code>/docs</code> ｜ 技术栈 Stream-Voice-Anon（FastAPI + PyTorch，CUDA）<br>
+    alpha：0~1，越小匿名越强、1.0 无匿名；delay：0~8，演示建议 ≥2
+  </footer>
+</div>
+
+<script>
+(function(){
+  const $ = (id)=>document.getElementById(id);
+  const DEFAULT_BASE = "http://1.92.108.183:8000";
+  let BASE = localStorage.getItem("sva_base") || DEFAULT_BASE;
+  let TOKEN = localStorage.getItem("sva_token");
+  if(TOKEN === null) TOKEN = "";
+  $("baseUrl").value = BASE;
+  $("apiToken").value = TOKEN;
+
+  /* ---------- 健康检查 ---------- */
+  async function checkHealth(){
+    const dot = $("healthDot"), txt = $("healthText");
+    dot.className = "dot"; txt.textContent = "检查服务…";
+    try{
+      const r = await fetch(BASE + "/health", {cache:"no-store"});
+      const j = await r.json();
+      if(r.ok && j.model_loaded){ dot.className="dot ok"; txt.textContent="服务正常 · 模型已就绪"; }
+      else { dot.className="dot"; txt.textContent = r.ok ? "模型加载中…" : ("异常 "+r.status); }
+    }catch(e){ dot.className="dot err"; txt.textContent="无法连接后端"; }
+  }
+  checkHealth();
+
+  $("saveBase").onclick = ()=>{
+    let v = $("baseUrl").value.trim().replace(/\/+$/,"");
+    if(!/^https?:\/\//.test(v)) v = "http://" + v;
+    BASE = v; localStorage.setItem("sva_base", v); $("baseUrl").value = v;
+    checkHealth();
+  };
+
+  $("saveToken").onclick = ()=>{
+    TOKEN = $("apiToken").value.trim();
+    localStorage.setItem("sva_token", TOKEN);
+    setStatus(TOKEN ? "已保存 API Token" : "已清空 API Token", "ok");
+  };
+
+  /* ---------- 滑块 ---------- */
+  $("alpha").oninput = e => $("alphaVal").textContent = Number(e.target.value).toFixed(2);
+  $("delay").oninput = e => $("delayVal").textContent = e.target.value;
+
+  /* ---------- 源文件 ---------- */
+  let srcFile = null;
+  function setSrc(f){
+    srcFile = f || null;
+    const box = $("srcChosen");
+    if(f){ box.style.display="flex"; box.textContent = "✓ " + f.name + "  (" + (f.size/1024).toFixed(0) + " KB)"; }
+    else { box.style.display="none"; }
+    $("go").disabled = !srcFile;
+  }
+  $("src").onchange = e => setSrc(e.target.files[0]);
+  bindDrop($("srcDrop"), files => setSrc(files[0]));
+
+  /* ---------- 参考文件（多个） ---------- */
+  let refFiles = [];
+  function renderChips(){
+    const box = $("refChips"); box.innerHTML = "";
+    refFiles.forEach((f,i)=>{
+      const chip = document.createElement("span"); chip.className="chip";
+      chip.innerHTML = "🎵 " + f.name + " <button title='移除'>×</button>";
+      chip.querySelector("button").onclick = ()=>{ refFiles.splice(i,1); renderChips(); };
+      box.appendChild(chip);
+    });
+  }
+  function addRefs(files){ for(const f of files){ if(f && !refFiles.some(x=>x.name===f.name && x.size===f.size)) refFiles.push(f); } renderChips(); }
+  $("ref").onchange = e => { addRefs([...e.target.files]); e.target.value=""; };
+  bindDrop($("refDrop"), files => addRefs(files));
+
+  function bindDrop(el, onFiles){
+    el.addEventListener("dragover", e=>{ e.preventDefault(); el.classList.add("drag"); });
+    el.addEventListener("dragleave", ()=> el.classList.remove("drag"));
+    el.addEventListener("drop", e=>{ e.preventDefault(); el.classList.remove("drag"); if(e.dataTransfer.files.length) onFiles([...e.dataTransfer.files]); });
+  }
+
+  /* ---------- 提交 ---------- */
+  $("go").onclick = async ()=>{
+    if(!srcFile) return;
+    const fd = new FormData();
+    fd.append("src", srcFile);
+    refFiles.forEach(f => fd.append("ref", f));
+    const alpha = $("alpha").value, delay = $("delay").value;
+    fd.append("alpha", alpha); fd.append("delay", delay);
+
+    setLoading(true);
+    const t0 = performance.now();
+    try{
+      const headers = {};
+      if(TOKEN) headers["X-API-Key"] = TOKEN;
+      const res = await fetch(BASE + "/anonymize", {method:"POST", body: fd, headers});
+      if(!res.ok){
+        let msg = "HTTP " + res.status;
+        try{ const j = await res.json(); msg = j.detail || JSON.stringify(j); }catch(e){}
+        if(res.status === 401) msg = "未授权：请在下方填入正确的 API Token（或后端未启用鉴权时留空）";
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const sec = ((performance.now()-t0)/1000).toFixed(1);
+
+      $("player").src = url;
+      $("dl").href = url;
+      $("meta").innerHTML =
+        '<span class="tag">大小 <b>'+(blob.size/1024).toFixed(0)+' KB</b></span>'+
+        '<span class="tag">耗时 <b>'+sec+' s</b></span>'+
+        '<span class="tag">alpha <b>'+alpha+'</b></span>'+
+        '<span class="tag">delay <b>'+delay+'</b></span>'+
+        '<span class="tag">参考 <b>'+(refFiles.length? refFiles.length+" 个":"默认")+'</b></span>';
+      $("empty").style.display="none";
+      $("result").style.display="block";
+      $("player").play().catch(()=>{});
+      setStatus("✅ 匿名化完成，用时 "+sec+" 秒", "ok");
+    }catch(e){
+      setStatus("❌ 失败：" + e.message, "err");
+    }finally{
+      setLoading(false);
+    }
+  };
+
+  function setLoading(on){
+    $("go").disabled = on || !srcFile;
+    $("spin").style.display = on ? "inline-block" : "none";
+    if(on) setStatus("处理中…（约音频时长 ×1.1，请稍候）", "load");
+  }
+  function setStatus(msg, cls){
+    $("statusText").textContent = msg;
+    $("status").className = "status " + (cls||"");
+    if(cls==="ok"||cls==="err") $("spin").style.display="none";
+  }
+})();
+</script>
+</body>
+</html>

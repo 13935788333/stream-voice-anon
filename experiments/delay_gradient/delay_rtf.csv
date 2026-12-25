@@ -1,0 +1,4 @@
+﻿delay,RTF_no_compile,RTF_compile,audio_dur_s,stream_chunks,stream_first_chunk_ms,stream_avg_chunk_ms,theoretical_delay_ms,note
+0,1.855,4.439,7.105,154,25462.9,226.0,0.0,"compile下delay0每次JIT重编译约30s,真实纯推理RTF约0.16"
+2,1.401,0.162,7.105,154,170.4,249.0,92.9,compile缓存命中
+4,1.390,0.162,7.105,154,25.9,224.7,185.8,compile缓存命中
