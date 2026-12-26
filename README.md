@@ -134,6 +134,23 @@ bash cloud/api/download_models.sh
 #       --revision 3684dff8e8706b306e6d1f0217a1f79968bbb966 --local-dir pretrained_checkpoints
 ```
 
+**本组已把 5 个权重上传到魔搭（ModelScope），可直接下载（国内直连、推荐）：**
+
+- 模型主页：<https://www.modelscope.cn/models/L13935788333/stream-voice-anon>
+- 命令行下载到 `pretrained_checkpoints/`（任选其一）：
+
+```bash
+# 方式一：modelscope SDK（推荐）
+pip install modelscope
+modelscope download --model L13935788333/stream-voice-anon --local_dir pretrained_checkpoints
+
+# 方式二：git-lfs
+git lfs install
+git clone https://www.modelscope.cn/L13935788333/stream-voice-anon.git pretrained_checkpoints
+```
+
+5 个权重文件（`dual_ar_delay_0_8.pth` / `asr_s2s_bsq_8192_causal_down_whisper.pth` / `campplus_cn_common.bin` / `firefly-gan-vq-fsq-8x1024-21hz-generator.pth` / `spark_speaker_encoder.pth`）均在仓库根目录，下载后直接得到完整 `pretrained_checkpoints/`。
+
 ---
 
 ## 六、运行推理
